@@ -66,7 +66,9 @@
 
   <h1>🐾 QuokkaPet</h1>
 
-  <div class="quokka" id="quokka">😊</div>
+  <div class="quokka" id="quokka">
+  <img src="icons/quokka-normale.gif" alt="Quokka" style="width: 140px; height: auto;">
+  </div>
 
   <div class="status">
     <label>🍖 Fame</label>
@@ -117,10 +119,15 @@
       document.getElementById('happy').style.width = pet.happy + '%';
 
       const q = document.getElementById('quokka');
-      if (pet.hunger < 30 || pet.thirst < 30) q.textContent = '😢';
-      else if (pet.sleep < 30) q.textContent = '😪';
-      else if (pet.happy > 70) q.textContent = '🥰';
-      else q.textContent = '😊';
+if (pet.hunger < 30 || pet.thirst < 30) {
+  q.innerHTML = '<img src="icons/quokka-triste.gif" alt="Triste" style="width: 140px; height: auto;">';
+} else if (pet.sleep < 30) {
+  q.innerHTML = '<img src="icons/quokka-stanco.gif" alt="Stanco" style="width: 140px; height: auto;">';
+} else if (pet.happy > 70) {
+  q.innerHTML = '<img src="icons/quokka-felice.gif" alt="Felice" style="width: 140px; height: auto;">';
+} else {
+  q.innerHTML = '<img src="icons/quokka-normale.gif" alt="Quokka" style="width: 140px; height: auto;">';
+}
 
       if (pet.lastCare) {
         document.getElementById('time').textContent = 'Ultima cura: ' + pet.lastCare;
