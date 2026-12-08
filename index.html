@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuokkaPet 🐾</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#a8e6cf">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body {
+      background: linear-gradient(180deg, #dff6e8 0%, #b8eed0 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      color: #2d5a3d;
+    }
+    h1 { font-size: 1.8rem; margin: 20px 0; }
+    .quokka { font-size: 80px; margin: 20px 0; }
+    .status {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+    .bar {
+      height: 24px;
+      background: #e6e6e6;
+      border-radius: 12px;
+      margin: 8px 0 16px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 12px;
+      transition: width 0.5s ease;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      max-width: 360px;
+    }
+    button {
+      background: #74c69d;
+      color: white;
+      border: none;
+      padding: 14px 10px;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+    }
+    button:active { transform: scale(0.96); background: #5fb58a; }
+    .time { font-size: 0.85rem; opacity: 0.7; margin-top: 10px; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <h1>🐾 QuokkaPet</h1>
+
+  <div class="quokka" id="quokka">😊</div>
+
+  <div class="status">
+    <label>🍖 Fame</label>
+    <div class="bar"><div class="bar-fill" id="hunger" style="width: 100%; background: #e07a5f;"></div></div>
+
+    <label>💧 Sete</label>
+    <div class="bar"><div class="bar-fill" id="thirst" style="width: 100%; background: #4d908e;"></div></div>
+
+    <label>😴 Sonno</label>
+    <div class="bar"><div class="bar-fill" id="sleep" style="width: 100%; background: #7371fc;"></div></div>
+
+    <label>✨ Felicità</label>
+    <div class="bar"><div class="bar-fill" id="happy" style="width: 100%; background: #f9c74f;"></div></div>
+
+    <div class="time" id="time">Ultima cura: —</div>
+  </div>
+
+  <div class="buttons">
+    <button onclick="feed()">🍖 Dai da mangiare</button>
+    <button onclick="drink()">💧 Dai da bere</button>
+    <button onclick="sleep()">😴 Metti a dormire</button>
+    <button onclick="play()">🎭 Gioca con lui</button>
+  </div>
+
+  <script>
+    let pet = {
+      hunger: 100,
+      thirst: 100,
+      sleep: 100,
+      happy: 100,
+      lastCare: null
+    };
+
+    function load() {
+      const saved = localStorage.getItem('quokkapet');
+      if (saved) pet = JSON.parse(saved);
+      updateUI();
+    }
+
+    function save() {
+      localStorage.setItem('quokkapet', JSON.stringify(pet));
+    }
+
+    function updateUI() {
+      document.getElementById('hunger').style.width = pet.hunger + '%';
+      document.getElementById('thirst').style.width = pet.thirst + '%';
+      document.getElementById('sleep').style.width = pet.sleep + '%';
+      document.getElementById('happy').style.width = pet.happy + '%';
+
+      const q = document.getElementById('quokka');
+      if (pet.hunger < 30 || pet.thirst < 30) q.textContent = '😢';
+      else if (pet.sleep < 30) q.textContent = '😪';
+      else if (pet.happy > 70) q.textContent = '🥰';
+      else q.textContent = '😊';
+
+      if (pet.lastCare) {
+        document.getElementById('time').textContent = 'Ultima cura: ' + pet.lastCare;
+      }
+    }
+
+    function feed() {
+      pet.hunger = Math.min(100, pet.hunger + 35);
+      pet.happy = Math.min(100, pet.happy + 5);
+      pet.lastCare = new Date().toLocaleTimeString('it-IT');
+      save(); updateUI();
+    }
+    function drink() {
+      pet.thirst = Math.min(100, pet.thirst + 40);
+      pet.happy = Math.min(100, pet.happy + 5);
+      pet.lastCare = new Date().toLocaleTimeString('it-IT');
+      save(); updateUI();
+    }
+    function sleep() {
+      pet.sleep = Math.min(100, pet.sleep + 50);
+      pet.lastCare = new Date().toLocaleTimeString('it-IT');
+      save(); updateUI();
+    }
+    function play() {
+      pet.happy = Math.min(100, pet.happy + 30);
+      pet.hunger = Math.max(0, pet.hunger - 5);
+      pet.thirst = Math.max(0, pet.thirst - 5);
+      pet.lastCare = new Date().toLocaleTimeString('it-IT');
+      save(); updateUI();
+    }
+
+    // Diminuzione graduale ogni 30 secondi
+    setInterval(() => {
+      pet.hunger = Math.max(0, pet.hunger - 1.5);
+      pet.thirst = Math.max(0, pet.thirst - 1.8);
+      pet.sleep = Math.max(0, pet.sleep - 0.8);
+      pet.happy = Math.max(0, pet.happy - 1);
+      save(); updateUI();
+    }, 30000);
+
+    load();
+  </script>
+
+</body>
+</html>
