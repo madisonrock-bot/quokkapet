@@ -1,0 +1,20 @@
+{
+  "name": "QuokkaPet",
+  "short_name": "QuokkaPet",
+  "start_url": "./",
+  "display": "standalone",
+  "theme_color": "#a8e6cf",
+  "background_color": "#dff6e8",
+  "icons": [
+    {
+      "src": "icons/quokkapet-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/quokkapet-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
