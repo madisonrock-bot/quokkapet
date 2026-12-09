@@ -18,7 +18,10 @@
       color: #2d5a3d;
     }
     h1 { font-size: 1.8rem; margin: 20px 0; }
-    .quokka { font-size: 80px; margin: 20px 0; }
+    .quokka { 
+      margin: 20px 0; 
+      text-align: center;
+    }
     .status {
       background: white;
       border-radius: 20px;
@@ -59,15 +62,88 @@
       transition: transform 0.15s, background 0.15s;
     }
     button:active { transform: scale(0.96); background: #5fb58a; }
-    .time { font-size: 0.85rem; opacity: 0.7; margin-top: 10px; text-align: center; }
+    .time { 
+      font-size: 0.85rem; 
+      opacity: 0.8; 
+      margin-top: 10px; 
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    /* Popup prima apertura */
+    .popup-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+    .popup-content {
+      background: white;
+      padding: 25px;
+      border-radius: 24px;
+      text-align: center;
+      max-width: 340px;
+      width: 100%;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    }
+    .popup-gif {
+      width: 120px;
+      height: auto;
+      margin-bottom: 15px;
+    }
+    .popup-content h2 {
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+      color: #2d5a3d;
+    }
+    .popup-content p {
+      font-size: 1rem;
+      margin-bottom: 15px;
+      color: #4f7a5f;
+    }
+    .popup-content input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #a8e6cf;
+      border-radius: 12px;
+      font-size: 1rem;
+      text-align: center;
+      margin-bottom: 15px;
+      outline: none;
+      color: #2d5a3d;
+    }
+    .popup-content input:focus {
+      border-color: #74c69d;
+    }
+    .hidden {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
 
   <h1>🐾 QuokkaPet</h1>
 
+  <!-- Popup prima apertura -->
+  <div id="onboarding-popup" class="popup-overlay hidden">
+    <div class="popup-content">
+      <img src="icons/nascita-quokka.gif" alt="Nascita Quokka" class="popup-gif">
+      <h2>🎉 È nato il tuo QuokkaPet!</h2>
+      <p>Scrivi il nome che vuoi dargli:</p>
+      <input type="text" id="pet-name-input" placeholder="Scrivi il nome..." maxlength="20">
+      <button onclick="savePetName()">Conferma nome</button>
+    </div>
+  </div>
+
   <div class="quokka" id="quokka">
-  <img src="icons/quokka-normale.gif" alt="Quokka" style="width: 140px; height: auto;">
+    <img src="icons/quokka-normale.gif" alt="Quokka" style="width: 140px; height: auto;">
   </div>
 
   <div class="status">
@@ -83,7 +159,11 @@
     <label>✨ Felicità</label>
     <div class="bar"><div class="bar-fill" id="happy" style="width: 100%; background: #f9c74f;"></div></div>
 
-    <div class="time" id="time">Ultima cura: —</div>
+    <div class="time" id="pet-info">
+      Nome: —<br>
+      Età: 0 giorni<br>
+      Ultima cura: —
+    </div>
   </div>
 
   <div class="buttons">
@@ -99,17 +179,47 @@
       thirst: 100,
       sleep: 100,
       happy: 100,
-      lastCare: null
+      lastCare: null,
+      name: null,
+      birthDate: null
     };
 
     function load() {
       const saved = localStorage.getItem('quokkapet');
-      if (saved) pet = JSON.parse(saved);
+      if (saved) {
+        pet = JSON.parse(saved);
+      }
+      // Mostra il popup solo se non ha ancora un nome
+      if (!pet.name) {
+        document.getElementById('onboarding-popup').classList.remove('hidden');
+      }
       updateUI();
     }
 
     function save() {
       localStorage.setItem('quokkapet', JSON.stringify(pet));
+    }
+
+    function savePetName() {
+      const nameInput = document.getElementById('pet-name-input');
+      const name = nameInput.value.trim();
+      if (!name) {
+        alert('Scrivi un nome per il tuo Quokka!');
+        return;
+      }
+      pet.name = name;
+      pet.birthDate = new Date().toISOString();
+      save();
+      updateUI();
+      document.getElementById('onboarding-popup').classList.add('hidden');
+    }
+
+    function getAgeInDays() {
+      if (!pet.birthDate) return 0;
+      const birth = new Date(pet.birthDate);
+      const now = new Date();
+      const diffTime = now - birth;
+      return Math.floor(diffTime / (1000 * 60 * 60 * 24));
     }
 
     function updateUI() {
@@ -119,18 +229,29 @@
       document.getElementById('happy').style.width = pet.happy + '%';
 
       const q = document.getElementById('quokka');
-if (pet.hunger < 30 || pet.thirst < 30) {
-  q.innerHTML = '<img src="icons/quokka-triste.gif" alt="Triste" style="width: 140px; height: auto;">';
-} else if (pet.sleep < 30) {
-  q.innerHTML = '<img src="icons/quokka-stanco.gif" alt="Stanco" style="width: 140px; height: auto;">';
-} else if (pet.happy > 70) {
-  q.innerHTML = '<img src="icons/quokka-felice.gif" alt="Felice" style="width: 140px; height: auto;">';
-} else {
-  q.innerHTML = '<img src="icons/quokka-normale.gif" alt="Quokka" style="width: 140px; height: auto;">';
-}
+      if (pet.hunger < 30 || pet.thirst < 30) {
+        q.innerHTML = '<img src="icons/quokka-triste.gif" alt="Triste" style="width: 140px; height: auto;">';
+      } else if (pet.sleep < 30) {
+        q.innerHTML = '<img src="icons/quokka-stanco.gif" alt="Stanco" style="width: 140px; height: auto;">';
+      } else if (pet.happy > 70) {
+        q.innerHTML = '<img src="icons/quokka-felice.gif" alt="Felice" style="width: 140px; height: auto;">';
+      } else {
+        q.innerHTML = '<img src="icons/quokka-normale.gif" alt="Quokka" style="width: 140px; height: auto;">';
+      }
 
-      if (pet.lastCare) {
-        document.getElementById('time').textContent = 'Ultima cura: ' + pet.lastCare;
+      const petInfo = document.getElementById('pet-info');
+      if (pet.name) {
+        petInfo.innerHTML = `
+          Nome: ${pet.name}<br>
+          Età: ${getAgeInDays()} giorni<br>
+          Ultima cura: ${pet.lastCare ?? '—'}
+        `;
+      } else {
+        petInfo.innerHTML = `
+          Nome: —<br>
+          Età: 0 giorni<br>
+          Ultima cura: ${pet.lastCare ?? '—'}
+        `;
       }
     }
 
@@ -171,13 +292,13 @@ if (pet.hunger < 30 || pet.thirst < 30) {
     load();
   </script>
 
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('service-worker.js')
-      .then(reg => console.log('Service Worker registrato ✅', reg.scope))
-      .catch(err => console.log('Errore Service Worker ❌', err));
-  }
-</script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('service-worker.js')
+        .then(reg => console.log('Service Worker registrato ✅', reg.scope))
+        .catch(err => console.log('Errore Service Worker ❌', err));
+    }
+  </script>
   
 </body>
 </html>
