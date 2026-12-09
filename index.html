@@ -287,9 +287,32 @@
       pet.sleep = Math.max(0, pet.sleep - 0.8);
       pet.happy = Math.max(0, pet.happy - 1);
       save(); updateUI();
-    }, 30000);
+    }, 15000);
 
     load();
+    // Rilevamento passi con accelerometro
+let lastStepTime = 0;
+const STEP_THRESHOLD = 12;
+const MIN_STEP_INTERVAL = 400;
+
+if (window.DeviceMotionEvent) {
+  window.addEventListener('devicemotion', (event) => {
+    const acc = event.accelerationIncludingGravity;
+    if (!acc.x || !acc.y || !acc.z) return;
+
+    const magnitude = Math.sqrt(acc.x*acc.x + acc.y*acc.y + acc.z*acc.z);
+    const now = Date.now();
+
+    if (magnitude > STEP_THRESHOLD && (now - lastStepTime) > MIN_STEP_INTERVAL) {
+      lastStepTime = now;
+      // Aumenta la felicità del Quokka quando fai un passo!
+      pet.happy = Math.min(100, pet.happy + 0.3);
+      save();
+      updateUI();
+    }
+  });
+}
+    
   </script>
 
   <script>
