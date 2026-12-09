@@ -294,27 +294,28 @@
     }, 15000);
 
     // Rilevamento passi con accelerometro
-    let lastStepTime = 0;
-    const STEP_THRESHOLD = 12;
-    const MIN_STEP_INTERVAL = 400;
+    // Rilevamento passi con accelerometro — PIÙ SENSIBILE
+let lastStepTime = 0;
+const STEP_THRESHOLD = 8;        // ✅ Prima era 12 → più basso = più sensibile
+const MIN_STEP_INTERVAL = 300;   // ✅ Prima era 400 → rileva passi più veloci
 
-    if (window.DeviceMotionEvent) {
-      window.addEventListener('devicemotion', (event) => {
-        const acc = event.accelerationIncludingGravity;
-        if (!acc.x || !acc.y || !acc.z) return;
+if (window.DeviceMotionEvent) {
+  window.addEventListener('devicemotion', (event) => {
+    const acc = event.accelerationIncludingGravity;
+    if (!acc.x || !acc.y || !acc.z) return;
 
-        const magnitude = Math.sqrt(acc.x*acc.x + acc.y*acc.y + acc.z*acc.z);
-        const now = Date.now();
+    const magnitude = Math.sqrt(acc.x*acc.x + acc.y*acc.y + acc.z*acc.z);
+    const now = Date.now();
 
-        if (magnitude > STEP_THRESHOLD && (now - lastStepTime) > MIN_STEP_INTERVAL) {
-          lastStepTime = now;
-          pet.totalSteps = pet.totalSteps + 1;
-          pet.happy = Math.min(100, pet.happy + 0.3);
-          save();
-          updateUI();
-        }
-      });
+    if (magnitude > STEP_THRESHOLD && (now - lastStepTime) > MIN_STEP_INTERVAL) {
+      lastStepTime = now;
+      pet.totalSteps = pet.totalSteps + 1;
+      pet.happy = Math.min(100, pet.happy + 0.3);
+      save();
+      updateUI();
     }
+  });
+}
 
     load();
   </script>
