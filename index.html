@@ -162,6 +162,7 @@
     <div class="time" id="pet-info">
       Nome: —<br>
       Età: 0 giorni<br>
+      Passi totali: 0 👟<br>
       Ultima cura: —
     </div>
   </div>
@@ -181,7 +182,8 @@
       happy: 100,
       lastCare: null,
       name: null,
-      birthDate: null
+      birthDate: null,
+      totalSteps: 0
     };
 
     function load() {
@@ -244,12 +246,14 @@
         petInfo.innerHTML = `
           Nome: ${pet.name}<br>
           Età: ${getAgeInDays()} giorni<br>
+          Passi totali: ${pet.totalSteps} 👟<br>
           Ultima cura: ${pet.lastCare ?? '—'}
         `;
       } else {
         petInfo.innerHTML = `
           Nome: —<br>
           Età: 0 giorni<br>
+          Passi totali: ${pet.totalSteps} 👟<br>
           Ultima cura: ${pet.lastCare ?? '—'}
         `;
       }
@@ -280,39 +284,39 @@
       save(); updateUI();
     }
 
-    // Diminuzione graduale ogni 30 secondi
+    // Diminuzione più rapida dei livelli (ogni 15 secondi)
     setInterval(() => {
-      pet.hunger = Math.max(0, pet.hunger - 1.5);
-      pet.thirst = Math.max(0, pet.thirst - 1.8);
-      pet.sleep = Math.max(0, pet.sleep - 0.8);
-      pet.happy = Math.max(0, pet.happy - 1);
+      pet.hunger = Math.max(0, pet.hunger - 3);
+      pet.thirst = Math.max(0, pet.thirst - 3.5);
+      pet.sleep = Math.max(0, pet.sleep - 1.6);
+      pet.happy = Math.max(0, pet.happy - 2);
       save(); updateUI();
     }, 15000);
 
-    load();
     // Rilevamento passi con accelerometro
-let lastStepTime = 0;
-const STEP_THRESHOLD = 12;
-const MIN_STEP_INTERVAL = 400;
+    let lastStepTime = 0;
+    const STEP_THRESHOLD = 12;
+    const MIN_STEP_INTERVAL = 400;
 
-if (window.DeviceMotionEvent) {
-  window.addEventListener('devicemotion', (event) => {
-    const acc = event.accelerationIncludingGravity;
-    if (!acc.x || !acc.y || !acc.z) return;
+    if (window.DeviceMotionEvent) {
+      window.addEventListener('devicemotion', (event) => {
+        const acc = event.accelerationIncludingGravity;
+        if (!acc.x || !acc.y || !acc.z) return;
 
-    const magnitude = Math.sqrt(acc.x*acc.x + acc.y*acc.y + acc.z*acc.z);
-    const now = Date.now();
+        const magnitude = Math.sqrt(acc.x*acc.x + acc.y*acc.y + acc.z*acc.z);
+        const now = Date.now();
 
-    if (magnitude > STEP_THRESHOLD && (now - lastStepTime) > MIN_STEP_INTERVAL) {
-      lastStepTime = now;
-      // Aumenta la felicità del Quokka quando fai un passo!
-      pet.happy = Math.min(100, pet.happy + 0.3);
-      save();
-      updateUI();
+        if (magnitude > STEP_THRESHOLD && (now - lastStepTime) > MIN_STEP_INTERVAL) {
+          lastStepTime = now;
+          pet.totalSteps = pet.totalSteps + 1;
+          pet.happy = Math.min(100, pet.happy + 0.3);
+          save();
+          updateUI();
+        }
+      });
     }
-  });
-}
-    
+
+    load();
   </script>
 
   <script>
