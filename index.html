@@ -183,7 +183,8 @@
       lastCare: null,
       name: null,
       birthDate: null,
-      totalSteps: 0
+      totalSteps: 0,
+      lastOpenTime: null
     };
 
     function load() {
@@ -191,7 +192,23 @@
       if (saved) {
         pet = JSON.parse(saved);
       }
-      // Mostra il popup solo se non ha ancora un nome
+
+      const now = Date.now();
+
+      // 🧮 STIMA PASSI PERSI mentre la PWA era chiusa!
+      if (pet.lastOpenTime) {
+        const oreTrascorse = (now - pet.lastOpenTime) / (1000 * 60 * 60);
+        const passiStimati = Math.floor(oreTrascorse * 400);
+
+        if (passiStimati > 0) {
+          pet.totalSteps = pet.totalSteps + passiStimati;
+          pet.happy = Math.min(100, pet.happy + (passiStimati * 0.01));
+        }
+      }
+
+      pet.lastOpenTime = now;
+      save();
+
       if (!pet.name) {
         document.getElementById('onboarding-popup').classList.remove('hidden');
       }
@@ -284,7 +301,6 @@
       save(); updateUI();
     }
 
-    // Diminuzione più rapida dei livelli (ogni 15 secondi)
     setInterval(() => {
       pet.hunger = Math.max(0, pet.hunger - 3);
       pet.thirst = Math.max(0, pet.thirst - 3.5);
@@ -293,29 +309,28 @@
       save(); updateUI();
     }, 15000);
 
-    // Rilevamento passi con accelerometro
     // Rilevamento passi con accelerometro — PIÙ SENSIBILE
-let lastStepTime = 0;
-const STEP_THRESHOLD = 8;        // ✅ Prima era 12 → più basso = più sensibile
-const MIN_STEP_INTERVAL = 300;   // ✅ Prima era 400 → rileva passi più veloci
+    let lastStepTime = 0;
+    const STEP_THRESHOLD = 8;
+    const MIN_STEP_INTERVAL = 300;
 
-if (window.DeviceMotionEvent) {
-  window.addEventListener('devicemotion', (event) => {
-    const acc = event.accelerationIncludingGravity;
-    if (!acc.x || !acc.y || !acc.z) return;
+    if (window.DeviceMotionEvent) {
+      window.addEventListener('devicemotion', (event) => {
+        const acc = event.accelerationIncludingGravity;
+        if (!acc.x || !acc.y || !acc.z) return;
 
-    const magnitude = Math.sqrt(acc.x*acc.x + acc.y*acc.y + acc.z*acc.z);
-    const now = Date.now();
+        const magnitude = Math.sqrt(acc.x*acc.x + acc.y*acc.y + acc.z*acc.z);
+        const now = Date.now();
 
-    if (magnitude > STEP_THRESHOLD && (now - lastStepTime) > MIN_STEP_INTERVAL) {
-      lastStepTime = now;
-      pet.totalSteps = pet.totalSteps + 1;
-      pet.happy = Math.min(100, pet.happy + 0.3);
-      save();
-      updateUI();
+        if (magnitude > STEP_THRESHOLD && (now - lastStepTime) > MIN_STEP_INTERVAL) {
+          lastStepTime = now;
+          pet.totalSteps = pet.totalSteps + 1;
+          pet.happy = Math.min(100, pet.happy + 0.3);
+          save();
+          updateUI();
+        }
+      });
     }
-  });
-}
 
     load();
   </script>
