@@ -69,6 +69,20 @@
       text-align: center;
       line-height: 1.6;
     }
+    .small-button {
+      margin-top: 12px;
+      background: #f9c74f;
+      color: #2d5a3d;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .small-button:active {
+      transform: scale(0.96);
+      background: #e0b93f;
+    }
 
     /* Popup prima apertura */
     .popup-overlay {
@@ -174,6 +188,8 @@
     <button onclick="play()">🎭 Gioca con lui</button>
   </div>
 
+  <button class="small-button" onclick="setStepsManually()">👟 Imposta passi manualmente</button>
+
   <script>
     let pet = {
       hunger: 100,
@@ -273,6 +289,15 @@
           Passi totali: ${pet.totalSteps} 👟<br>
           Ultima cura: ${pet.lastCare ?? '—'}
         `;
+      }
+    }
+
+    function setStepsManually() {
+      const inputPassi = prompt('Inserisci il numero totale di passi:');
+      if (inputPassi && !isNaN(inputPassi)) {
+        pet.totalSteps = parseInt(inputPassi);
+        save();
+        updateUI();
       }
     }
 
