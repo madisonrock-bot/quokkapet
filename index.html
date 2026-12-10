@@ -172,6 +172,7 @@
     <button onclick="drink()">💧 Dai da bere</button>
     <button onclick="sleep()">😴 Metti a dormire</button>
     <button onclick="play()">🎭 Gioca con lui</button>
+    <button onclick="heal()">💊 Cura</button>
   </div>
 
   <script>
@@ -180,6 +181,7 @@
       thirst: 100,
       sleep: 100,
       happy: 100,
+      sick: false,
       lastCare: null,
       name: null,
       birthDate: null,
@@ -187,6 +189,12 @@
       lastOpenTime: null,
       lastStatusUpdate: null
     };
+
+    function checkSickness() {
+      if (!pet.sick && (pet.hunger < 15 || pet.thirst < 15 || pet.sleep < 15)) {
+        pet.sick = true;
+      }
+    }
 
     function load() {
       const saved = localStorage.getItem('quokkapet');
@@ -201,11 +209,12 @@
         const secondiTrascorsi = (now - pet.lastStatusUpdate) / 1000;
         const intervallo = 15;
         const cicli = secondiTrascorsi / intervallo;
+        const fattore = pet.sick ? 1.8 : 1;
 
-        pet.hunger = Math.max(0, pet.hunger - (cicli * 3));
-        pet.thirst = Math.max(0, pet.thirst - (cicli * 3.5));
-        pet.sleep = Math.max(0, pet.sleep - (cicli * 1.6));
-        pet.happy = Math.max(0, pet.happy - (cicli * 2));
+        pet.hunger = Math.max(0, pet.hunger - (cicli * 3 * fattore));
+        pet.thirst = Math.max(0, pet.thirst - (cicli * 3.5 * fattore));
+        pet.sleep = Math.max(0, pet.sleep - (cicli * 1.6 * fattore));
+        pet.happy = Math.max(0, pet.happy - (cicli * 2 * fattore));
       }
 
       // 🧮 STIMA PASSI PERSI mentre la PWA era chiusa!
@@ -222,6 +231,7 @@
 
       pet.lastOpenTime = now;
       pet.lastStatusUpdate = now;
+      checkSickness();
       save();
 
       if (!pet.name) {
@@ -263,7 +273,9 @@
       document.getElementById('happy').style.width = pet.happy + '%';
 
       const q = document.getElementById('quokka');
-      if (pet.hunger < 30 || pet.thirst < 30) {
+      if (pet.sick) {
+        q.innerHTML = '<img src="icons/quokka-malato.gif" alt="Malato" style="width: 140px; height: auto;">';
+      } else if (pet.hunger < 30 || pet.thirst < 30) {
         q.innerHTML = '<img src="icons/quokka-triste.gif" alt="Triste" style="width: 140px; height: auto;">';
       } else if (pet.sleep < 30) {
         q.innerHTML = '<img src="icons/quokka-stanco.gif" alt="Stanco" style="width: 140px; height: auto;">';
@@ -315,13 +327,25 @@
       pet.lastCare = new Date().toLocaleTimeString('it-IT');
       save(); updateUI();
     }
+    function heal() {
+      if (pet.sick) {
+        pet.sick = false;
+        pet.happy = Math.min(100, pet.happy + 20);
+        pet.lastCare = new Date().toLocaleTimeString('it-IT');
+        save(); updateUI();
+      }
+    }
 
     setInterval(() => {
-      pet.hunger = Math.max(0, pet.hunger - 3);
-      pet.thirst = Math.max(0, pet.thirst - 3.5);
-      pet.sleep = Math.max(0, pet.sleep - 1.6);
-      pet.happy = Math.max(0, pet.happy - 2);
+      let fattore = pet.sick ? 1.8 : 1;
+
+      pet.hunger = Math.max(0, pet.hunger - (3 * fattore));
+      pet.thirst = Math.max(0, pet.thirst - (3.5 * fattore));
+      pet.sleep = Math.max(0, pet.sleep - (1.6 * fattore));
+      pet.happy = Math.max(0, pet.happy - (2 * fattore));
       pet.lastStatusUpdate = Date.now();
+      
+      checkSickness();
       save(); updateUI();
     }, 15000);
 
@@ -342,6 +366,7 @@
           lastStepTime = now;
           pet.totalSteps = pet.totalSteps + 1;
           pet.happy = Math.min(100, pet.happy + 0.3);
+          pet.sleep = Math.max(0, pet.sleep - 0.15);
           save();
           updateUI();
         }
