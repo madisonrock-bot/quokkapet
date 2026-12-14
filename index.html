@@ -162,6 +162,7 @@
     <div class="time" id="pet-info">
       Nome: —<br>
       Età: 0 giorni<br>
+      Passi oggi: 0/8000 👟<br>
       Passi totali: 0 👟<br>
       Ultima cura: —
     </div>
@@ -186,13 +187,60 @@
       name: null,
       birthDate: null,
       totalSteps: 0,
+      dailySteps: 0,
+      dailyGoal: 8000,
+      lastStepDay: null,
+      rewards: { bronze: false, silver: false, gold: false },
       lastOpenTime: null,
       lastStatusUpdate: null
     };
 
+    let notified = { hunger: false, thirst: false, sleep: false, sick: false };
+
     function checkSickness() {
       if (!pet.sick && (pet.hunger < 15 || pet.thirst < 15 || pet.sleep < 15)) {
         pet.sick = true;
+      }
+    }
+
+    function checkNewDay() {
+      const oggi = new Date().toDateString();
+      if (pet.lastStepDay && pet.lastStepDay !== oggi) {
+        pet.dailySteps = 0;
+        pet.rewards = { bronze: false, silver: false, gold: false };
+      }
+      pet.lastStepDay = oggi;
+    }
+
+    function checkNotifications() {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+      if (!notified.hunger && pet.hunger < 20) {
+        new Notification('🐾 QuokkaPet', { body: `${pet.name} ha tanta fame! Dai da mangiare!` });
+        notified.hunger = true;
+      } else if (pet.hunger >= 30) {
+        notified.hunger = false;
+      }
+
+      if (!notified.thirst && pet.thirst < 20) {
+        new Notification('🐾 QuokkaPet', { body: `${pet.name} ha sete! Dai da bere!` });
+        notified.thirst = true;
+      } else if (pet.thirst >= 30) {
+        notified.thirst = false;
+      }
+
+      if (!notified.sleep && pet.sleep < 20) {
+        new Notification('🐾 QuokkaPet', { body: `${pet.name} è stanco! Mettilo a dormire!` });
+        notified.sleep = true;
+      } else if (pet.sleep >= 30) {
+        notified.sleep = false;
+      }
+
+      if (!notified.sick && pet.sick) {
+        new Notification('🤒 QuokkaPet', { body: `${pet.name} non si sente bene! Curalo presto!` });
+        notified.sick = true;
+      } else if (!pet.sick) {
+        notified.sick = false;
       }
     }
 
@@ -202,9 +250,12 @@
         pet = JSON.parse(saved);
       }
 
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+
       const now = Date.now();
 
-      // 🧮 DECADIMENTO STATI MENTRE LA PWA ERA CHIUSA!
       if (pet.lastStatusUpdate) {
         const secondiTrascorsi = (now - pet.lastStatusUpdate) / 1000;
         const intervallo = 15;
@@ -217,7 +268,6 @@
         pet.happy = Math.max(0, pet.happy - (cicli * 2 * fattore));
       }
 
-      // 🧮 STIMA PASSI PERSI mentre la PWA era chiusa!
       if (pet.lastOpenTime) {
         const oreTrascorse = (now - pet.lastOpenTime) / (1000 * 60 * 60);
         const passiStimati = Math.floor(oreTrascorse * 400);
@@ -231,6 +281,7 @@
 
       pet.lastOpenTime = now;
       pet.lastStatusUpdate = now;
+      checkNewDay();
       checkSickness();
       save();
 
@@ -285,11 +336,16 @@
         q.innerHTML = '<img src="icons/quokka-normale.gif" alt="Quokka" style="width: 140px; height: auto;">';
       }
 
+      const percentualeTraguardo = Math.floor((pet.dailySteps / pet.dailyGoal) * 100);
+      const traguardoTesto = pet.dailySteps >= pet.dailyGoal ? '✅ RAGGIUNTO!' : `${percentualeTraguardo}%`;
+
       const petInfo = document.getElementById('pet-info');
       if (pet.name) {
         petInfo.innerHTML = `
           Nome: ${pet.name}<br>
           Età: ${getAgeInDays()} giorni<br>
+          Passi oggi: ${pet.dailySteps}/${pet.dailyGoal} 👟<br>
+          Traguardo: ${traguardoTesto}<br>
           Passi totali: ${pet.totalSteps} 👟<br>
           Ultima cura: ${pet.lastCare ?? '—'}
         `;
@@ -297,6 +353,8 @@
         petInfo.innerHTML = `
           Nome: —<br>
           Età: 0 giorni<br>
+          Passi oggi: ${pet.dailySteps}/${pet.dailyGoal} 👟<br>
+          Traguardo: ${traguardoTesto}<br>
           Passi totali: ${pet.totalSteps} 👟<br>
           Ultima cura: ${pet.lastCare ?? '—'}
         `;
@@ -346,10 +404,10 @@
       pet.lastStatusUpdate = Date.now();
       
       checkSickness();
+      checkNotifications();
       save(); updateUI();
     }, 15000);
 
-    // Rilevamento passi con accelerometro — PIÙ SENSIBILE
     let lastStepTime = 0;
     const STEP_THRESHOLD = 8;
     const MIN_STEP_INTERVAL = 300;
@@ -364,11 +422,27 @@
 
         if (magnitude > STEP_THRESHOLD && (now - lastStepTime) > MIN_STEP_INTERVAL) {
           lastStepTime = now;
-          pet.totalSteps = pet.totalSteps + 1;
+          checkNewDay();
+          
+          pet.totalSteps++;
+          pet.dailySteps++;
           pet.happy = Math.min(100, pet.happy + 0.3);
           pet.sleep = Math.max(0, pet.sleep - 0.15);
-          save();
-          updateUI();
+
+          if (!pet.rewards.bronze && pet.dailySteps >= 2000) {
+            pet.rewards.bronze = true;
+            pet.happy = Math.min(100, pet.happy + 10);
+          }
+          if (!pet.rewards.silver && pet.dailySteps >= 5000) {
+            pet.rewards.silver = true;
+            pet.happy = Math.min(100, pet.happy + 15);
+          }
+          if (!pet.rewards.gold && pet.dailySteps >= pet.dailyGoal) {
+            pet.rewards.gold = true;
+            pet.happy = 100;
+          }
+          
+          save(); updateUI();
         }
       });
     }
